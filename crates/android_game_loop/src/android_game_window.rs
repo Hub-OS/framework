@@ -10,7 +10,6 @@ pub(crate) struct AndroidGameWindow {
     graphics: GraphicsContext,
     surface: wgpu::Surface<'static>,
     surface_config: wgpu::SurfaceConfiguration,
-    surface_texture: Option<wgpu::SurfaceTexture>,
     position: IVec2,
     size: UVec2,
     resolution: UVec2,
@@ -58,7 +57,6 @@ impl AndroidGameWindow {
             graphics,
             surface,
             surface_config,
-            surface_texture: None,
             position: Default::default(),
             size: window_config.size,
             resolution: window_config.resolution.unwrap_or(window_config.size),
@@ -98,11 +96,7 @@ impl GameWindowLifecycle for AndroidGameWindow {
         GameWindowSurface::SurfaceTexture(self.surface.get_current_texture())
     }
 
-    fn return_render_target(&mut self, _render_target: RenderTarget) {
-        if let Some(surface_texture) = self.surface_texture.take() {
-            surface_texture.present();
-        }
-    }
+    fn return_render_target(&mut self, _render_target: RenderTarget) {}
 
     fn moved(&mut self, position: IVec2) {
         self.position = position;
