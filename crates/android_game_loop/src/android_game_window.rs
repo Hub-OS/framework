@@ -94,20 +94,8 @@ impl GameWindowLifecycle for AndroidGameWindow {
         }
     }
 
-    fn acquire_render_target(&mut self) -> Option<RenderTarget> {
-        let wgpu::CurrentSurfaceTexture::Success(surface_texture) =
-            self.surface.get_current_texture()
-        else {
-            return None;
-        };
-
-        let texture = &surface_texture.texture;
-
-        let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
-
-        self.surface_texture = Some(surface_texture);
-
-        Some(RenderTarget::from_view(view))
+    fn acquire_render_target(&mut self) -> GameWindowSurface {
+        GameWindowSurface::SurfaceTexture(self.surface.get_current_texture())
     }
 
     fn return_render_target(&mut self, _render_target: RenderTarget) {
