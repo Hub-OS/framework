@@ -2,7 +2,7 @@ use crate::AndroidPlatformApp;
 use crate::window_handle::AndroidWindowHandle;
 use framework_core::common::GameWindow;
 use framework_core::graphics::{Color, GraphicsContext, HasGraphicsContext, RenderTarget, wgpu};
-use framework_core::runtime::{GameWindowConfig, GameWindowLifecycle};
+use framework_core::runtime::{GameWindowConfig, GameWindowLifecycle, GameWindowSurface};
 use math::{IVec2, Rect, UVec2};
 
 pub(crate) struct AndroidGameWindow {
