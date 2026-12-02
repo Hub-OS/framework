@@ -1,6 +1,6 @@
 use crate::common::GameWindow;
-use crate::graphics::{wgpu, Color, GraphicsContext, HasGraphicsContext, RenderTarget};
-use crate::runtime::{GameWindowConfig, GameWindowLifecycle};
+use crate::graphics::{Color, GraphicsContext, HasGraphicsContext, RenderTarget, wgpu};
+use crate::runtime::{GameWindowConfig, GameWindowLifecycle, GameWindowSurface};
 use math::*;
 
 pub struct HeadlessGameWindow {
@@ -44,11 +44,15 @@ impl HasGraphicsContext for HeadlessGameWindow {
 impl GameWindowLifecycle for HeadlessGameWindow {
     fn rebuild_surface(&mut self) {}
 
-    fn acquire_render_target(&mut self) -> Option<RenderTarget> {
-        self.render_target.take()
+    fn acquire_render_target(&mut self) -> GameWindowSurface {
+        if let Some(render_target) = self.render_target.take() {
+            GameWindowSurface::RenderTarget(render_target)
+        } else {
+            GameWindowSurface::None
+        }
     }
 
-    fn present_frame(&mut self, render_target: RenderTarget) {
+    fn return_render_target(&mut self, render_target: RenderTarget) {
         self.render_target = Some(render_target);
     }
 

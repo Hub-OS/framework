@@ -1,7 +1,7 @@
-use crate::window_handle::AndroidWindowHandle;
 use crate::AndroidPlatformApp;
+use crate::window_handle::AndroidWindowHandle;
 use framework_core::common::GameWindow;
-use framework_core::graphics::{wgpu, Color, GraphicsContext, HasGraphicsContext, RenderTarget};
+use framework_core::graphics::{Color, GraphicsContext, HasGraphicsContext, RenderTarget, wgpu};
 use framework_core::runtime::{GameWindowConfig, GameWindowLifecycle};
 use math::{IVec2, Rect, UVec2};
 
@@ -110,7 +110,7 @@ impl GameWindowLifecycle for AndroidGameWindow {
         Some(RenderTarget::from_view(view))
     }
 
-    fn present_frame(&mut self, _render_target: RenderTarget) {
+    fn return_render_target(&mut self, _render_target: RenderTarget) {
         if let Some(surface_texture) = self.surface_texture.take() {
             surface_texture.present();
         }

@@ -294,7 +294,38 @@ impl GameRuntimeCore {
         let mut buffer_aquire_end = buffer_aquire_start;
         let window = game_io.window_mut();
 
-        if let Some(target) = window.acquire_render_target() {
+        let (window_surface_texture, window_render_target) = match window.acquire_render_target() {
+            GameWindowSurface::SurfaceTexture(current_surface) => {
+                let surface_texture = match current_surface {
+                    wgpu::CurrentSurfaceTexture::Success(surface_texture) => Some(surface_texture),
+                    wgpu::CurrentSurfaceTexture::Suboptimal(surface_texture) => {
+                        window.rebuild_surface();
+                        Some(surface_texture)
+                    }
+                    wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
+                        window.rebuild_surface();
+                        None
+                    }
+                    wgpu::CurrentSurfaceTexture::Timeout
+                    | wgpu::CurrentSurfaceTexture::Occluded
+                    | wgpu::CurrentSurfaceTexture::Validation => None,
+                };
+
+                if let Some(surface_texture) = surface_texture {
+                    let texture = &surface_texture.texture;
+
+                    let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+
+                    (Some(surface_texture), Some(RenderTarget::from_view(view)))
+                } else {
+                    (None, None)
+                }
+            }
+            GameWindowSurface::RenderTarget(render_target) => (None, Some(render_target)),
+            GameWindowSurface::None => (None, None),
+        };
+
+        if let Some(target) = window_render_target {
             buffer_aquire_end = Instant::now();
 
             let mut render_pass = RenderPass::new(&mut encoder, &target);
@@ -322,7 +353,11 @@ impl GameRuntimeCore {
             let queue = game_io.graphics().queue();
             queue.submit([encoder.finish()]);
 
-            game_io.window_mut().present_frame(target);
+            if let Some(surface_texture) = window_surface_texture {
+                queue.present(surface_texture);
+            }
+
+            game_io.window_mut().return_render_target(target);
         }
 
         let end_instant = Instant::now();

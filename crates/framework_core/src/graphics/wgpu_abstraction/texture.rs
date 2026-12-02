@@ -1,5 +1,6 @@
 use crate::{async_task::promise_future, graphics::*};
 use cfg_macros::{cfg_native, cfg_web};
+use logging::log;
 use math::*;
 use std::sync::Arc;
 
@@ -153,12 +154,12 @@ impl Texture {
 
         let output_buffer = output_buffer.clone();
         buffer_slice.map_async(wgpu::MapMode::Read, move |result| {
-            let read_bytes = move || {
-                result.unwrap();
+            let read_bytes = move || -> anyhow::Result<Vec<u8>> {
+                result?;
 
                 let data = {
                     let buffer_slice = output_buffer.slice(..);
-                    let buffer_view = buffer_slice.get_mapped_range();
+                    let buffer_view = buffer_slice.get_mapped_range()?;
 
                     // move bytes to vec and remove padding
                     let bytes_per_row = bytes_per_row as usize;
@@ -176,7 +177,15 @@ impl Texture {
                 };
 
                 output_buffer.unmap();
-                resolve_future(data);
+                Ok(data)
+            };
+
+            let read_bytes = move || {
+                let bytes = read_bytes()
+                    .inspect_err(|err| log::error!("{err:?}"))
+                    .unwrap_or_default();
+
+                resolve_future(bytes);
             };
 
             // spawn thread to avoid blocking while copying to vec

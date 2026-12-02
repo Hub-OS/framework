@@ -5,9 +5,9 @@ use math::*;
 pub trait GameWindowLifecycle: GameWindow + HasGraphicsContext {
     fn rebuild_surface(&mut self);
 
-    fn acquire_render_target(&mut self) -> Option<RenderTarget>;
+    fn acquire_render_target(&mut self) -> GameWindowSurface;
 
-    fn present_frame(&mut self, render_target: RenderTarget);
+    fn return_render_target(&mut self, render_target: RenderTarget);
 
     /// Called by GameIO to update tracked position
     fn moved(&mut self, position: IVec2);
@@ -20,4 +20,10 @@ pub trait GameWindowLifecycle: GameWindow + HasGraphicsContext {
 
     /// Relative to the render. Top left is (-1.0, 1.0), bottom right is (1.0, -1.0)
     fn set_ime_cursor_area(&mut self, area: Rect);
+}
+
+pub enum GameWindowSurface {
+    SurfaceTexture(wgpu::CurrentSurfaceTexture),
+    RenderTarget(RenderTarget),
+    None,
 }

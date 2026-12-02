@@ -1,6 +1,6 @@
 use crate::Sdl3PlatformApp;
 use framework_core::graphics::{Color, GraphicsContext, HasGraphicsContext, RenderTarget, wgpu};
-use framework_core::runtime::GameWindowConfig;
+use framework_core::runtime::{GameWindowConfig, GameWindowSurface};
 use framework_core::{common::GameWindow, runtime::GameWindowLifecycle};
 use math::*;
 
@@ -11,7 +11,6 @@ pub struct Sdl3GameWindow {
     graphics: GraphicsContext,
     surface: wgpu::Surface<'static>,
     surface_config: wgpu::SurfaceConfiguration,
-    surface_texture: Option<wgpu::SurfaceTexture>,
     position: IVec2,
     size: UVec2,
     resolution: UVec2,
@@ -60,7 +59,6 @@ impl Sdl3GameWindow {
             graphics,
             surface,
             surface_config,
-            surface_texture: None,
             position,
             size,
             locked_resolution: window_config.resolution.is_some(),
@@ -96,27 +94,11 @@ impl GameWindowLifecycle for Sdl3GameWindow {
         self.surface = surface;
     }
 
-    fn acquire_render_target(&mut self) -> Option<RenderTarget> {
-        let wgpu::CurrentSurfaceTexture::Success(surface_texture) =
-            self.surface.get_current_texture()
-        else {
-            return None;
-        };
-
-        let texture = &surface_texture.texture;
-
-        let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
-
-        self.surface_texture = Some(surface_texture);
-
-        Some(RenderTarget::from_view(view))
+    fn acquire_render_target(&mut self) -> GameWindowSurface {
+        GameWindowSurface::SurfaceTexture(self.surface.get_current_texture())
     }
 
-    fn present_frame(&mut self, _target: RenderTarget) {
-        if let Some(surface_texture) = self.surface_texture.take() {
-            surface_texture.present();
-        }
-    }
+    fn return_render_target(&mut self, _target: RenderTarget) {}
 
     fn moved(&mut self, position: IVec2) {
         self.position = position;
