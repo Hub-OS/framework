@@ -137,8 +137,8 @@ impl<'a> RenderPipelineBuilder<'a> {
         instance_layout.offset_attribute_locations(vertex_layout.attribute_len());
 
         let buffer_layouts = [
-            Some(vertex_layout.build::<Vertex>()?),
-            Some(instance_layout.build::<InstanceData>()?),
+            vertex_layout.build::<Vertex>()?,
+            instance_layout.build::<InstanceData>()?,
         ];
         let buffer_layouts_slice = if std::mem::size_of::<InstanceData>() > 0 {
             &buffer_layouts

@@ -159,7 +159,7 @@ impl Texture {
 
                 let data = {
                     let buffer_slice = output_buffer.slice(..);
-                    let buffer_view = buffer_slice.get_mapped_range()?;
+                    let buffer_view = buffer_slice.get_mapped_range();
 
                     // move bytes to vec and remove padding
                     let bytes_per_row = bytes_per_row as usize;
