@@ -7,6 +7,10 @@ pub trait GameWindow: HasWindowHandle + HasDisplayHandle {
 
     fn set_position(&mut self, position: IVec2);
 
+    fn maximized(&self) -> bool;
+
+    fn set_maximized(&mut self, _maximized: bool);
+
     fn fullscreen(&self) -> bool;
 
     fn set_fullscreen(&mut self, fullscreen: bool);

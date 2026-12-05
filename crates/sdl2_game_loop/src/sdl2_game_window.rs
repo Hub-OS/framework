@@ -162,6 +162,18 @@ impl GameWindow for Sdl2GameWindow {
         self.position = position;
     }
 
+    fn maximized(&self) -> bool {
+        self.window.is_maximized()
+    }
+
+    fn set_maximized(&mut self, maximized: bool) {
+        if maximized {
+            self.window.maximize();
+        } else {
+            self.window.restore();
+        }
+    }
+
     fn fullscreen(&self) -> bool {
         use sdl2::video::FullscreenType;
 

@@ -177,6 +177,14 @@ impl GameWindow for WinitGameWindow {
         self.position = position;
     }
 
+    fn maximized(&self) -> bool {
+        self.window.is_maximized()
+    }
+
+    fn set_maximized(&mut self, maximized: bool) {
+        self.window.set_maximized(maximized);
+    }
+
     fn fullscreen(&self) -> bool {
         self.window.fullscreen().is_some()
     }

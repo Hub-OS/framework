@@ -85,6 +85,12 @@ impl GameWindow for HeadlessGameWindow {
         self.position = position;
     }
 
+    fn maximized(&self) -> bool {
+        false
+    }
+
+    fn set_maximized(&mut self, _maximized: bool) {}
+
     fn fullscreen(&self) -> bool {
         false
     }

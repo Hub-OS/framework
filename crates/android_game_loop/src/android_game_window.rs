@@ -136,6 +136,12 @@ impl GameWindow for AndroidGameWindow {
         log::warn!("AndroidGameWindow::set_position() is unimplemented");
     }
 
+    fn maximized(&self) -> bool {
+        true
+    }
+
+    fn set_maximized(&mut self, _maximized: bool) {}
+
     fn fullscreen(&self) -> bool {
         self.fullscreen
     }
