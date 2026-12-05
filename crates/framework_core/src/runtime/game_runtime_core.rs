@@ -298,11 +298,9 @@ impl GameRuntimeCore {
             GameWindowSurface::SurfaceTexture(current_surface) => {
                 let surface_texture = match current_surface {
                     wgpu::CurrentSurfaceTexture::Success(surface_texture) => Some(surface_texture),
-                    wgpu::CurrentSurfaceTexture::Suboptimal(surface_texture) => {
-                        window.rebuild_surface();
-                        Some(surface_texture)
-                    }
-                    wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
+                    wgpu::CurrentSurfaceTexture::Suboptimal(_)
+                    | wgpu::CurrentSurfaceTexture::Outdated
+                    | wgpu::CurrentSurfaceTexture::Lost => {
                         window.rebuild_surface();
                         None
                     }
