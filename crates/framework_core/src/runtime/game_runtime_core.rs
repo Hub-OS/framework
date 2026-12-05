@@ -294,13 +294,16 @@ impl GameRuntimeCore {
         let mut buffer_aquire_end = buffer_aquire_start;
         let window = game_io.window_mut();
 
+        let mut should_rebuild_surface = false;
         let (window_surface_texture, window_render_target) = match window.acquire_render_target() {
             GameWindowSurface::SurfaceTexture(current_surface) => {
                 let surface_texture = match current_surface {
                     wgpu::CurrentSurfaceTexture::Success(surface_texture) => Some(surface_texture),
-                    wgpu::CurrentSurfaceTexture::Suboptimal(_)
-                    | wgpu::CurrentSurfaceTexture::Outdated
-                    | wgpu::CurrentSurfaceTexture::Lost => {
+                    wgpu::CurrentSurfaceTexture::Suboptimal(surface_texture) => {
+                        should_rebuild_surface = true;
+                        Some(surface_texture)
+                    }
+                    wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
                         window.rebuild_surface();
                         None
                     }
@@ -356,6 +359,11 @@ impl GameRuntimeCore {
             }
 
             game_io.window_mut().return_render_target(target);
+        }
+
+        // only rebuild surface after window_surface_texture is dropped
+        if should_rebuild_surface {
+            game_io.window_mut().rebuild_surface();
         }
 
         let end_instant = Instant::now();
