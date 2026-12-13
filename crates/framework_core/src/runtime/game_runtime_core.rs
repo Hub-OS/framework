@@ -290,8 +290,8 @@ impl GameRuntimeCore {
             .set_position((window_size * 0.5 * inverted_render_scale).extend(0.0));
 
         // render to window
-        let buffer_aquire_start = Instant::now();
-        let mut buffer_aquire_end = buffer_aquire_start;
+        let buffer_acquire_start = Instant::now();
+        let mut buffer_acquire_end = buffer_acquire_start;
         let window = game_io.window_mut();
 
         let window_target_and_texture = match window.acquire_render_target() {
@@ -324,7 +324,7 @@ impl GameRuntimeCore {
         };
 
         if let Some((target, window_surface_texture)) = window_target_and_texture {
-            buffer_aquire_end = Instant::now();
+            buffer_acquire_end = Instant::now();
 
             let mut render_pass = RenderPass::new(&mut encoder, &target);
 
@@ -365,7 +365,7 @@ impl GameRuntimeCore {
         game_io.set_update_duration(update_instant - start_instant);
         game_io.set_draw_duration(draw_duration);
         game_io.set_frame_duration(end_instant - start_instant);
-        game_io.set_buffer_aquire_duration(buffer_aquire_end - buffer_aquire_start);
+        game_io.set_buffer_acquire_duration(buffer_acquire_end - buffer_acquire_start);
         game_io.update_sleep_duration();
 
         self.frame_end = end_instant;

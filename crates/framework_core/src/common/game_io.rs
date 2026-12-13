@@ -25,7 +25,7 @@ pub struct GameIO {
     frame_duration: Duration,
     sleep_duration: Duration,
     lost_duration: Duration,
-    buffer_aquire_duration: Duration,
+    buffer_acquire_duration: Duration,
     transitioning: bool,
     suspended: bool,
     quitting: bool,
@@ -57,7 +57,7 @@ impl GameIO {
             frame_duration: Duration::ZERO,
             sleep_duration: Duration::ZERO,
             lost_duration: Duration::ZERO,
-            buffer_aquire_duration: Duration::ZERO,
+            buffer_acquire_duration: Duration::ZERO,
             transitioning: false,
             suspended: false,
             quitting: false,
@@ -292,14 +292,14 @@ impl GameIO {
         self.lost_duration = duration;
     }
 
-    pub(crate) fn set_buffer_aquire_duration(&mut self, duration: Duration) {
-        self.buffer_aquire_duration = duration;
+    pub(crate) fn set_buffer_acquire_duration(&mut self, duration: Duration) {
+        self.buffer_acquire_duration = duration;
     }
 
     pub(crate) fn update_sleep_duration(&mut self) {
         // adding lost_duration to frame_duration to catch up
-        // subtracting buffer_aquire_duration to remain synced with vsync
-        let used_duration = self.frame_duration + self.lost_duration - self.buffer_aquire_duration;
+        // subtracting buffer_acquire_duration to remain synced with vsync
+        let used_duration = self.frame_duration + self.lost_duration - self.buffer_acquire_duration;
 
         let target_seconds = 1.0 / self.target_fps() as f64;
         let remaining_seconds = target_seconds - used_duration.as_secs_f64();
