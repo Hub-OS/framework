@@ -294,17 +294,23 @@ impl GameRuntimeCore {
         let mut buffer_acquire_end = buffer_acquire_start;
         let window = game_io.window_mut();
 
-        let window_target_and_texture = match window.acquire_render_target() {
+        let mut should_rebuild_surface = false;
+        let mut window_target_and_texture = match window.acquire_render_target() {
             GameWindowSurface::SurfaceTexture(current_surface) => {
                 let surface_texture = match current_surface {
-                    wgpu::CurrentSurfaceTexture::Success(surface_texture)
-                    | wgpu::CurrentSurfaceTexture::Suboptimal(surface_texture) => {
+                    wgpu::CurrentSurfaceTexture::Success(surface_texture) => Some(surface_texture),
+
+                    wgpu::CurrentSurfaceTexture::Suboptimal(surface_texture) => {
+                        should_rebuild_surface = true;
                         Some(surface_texture)
                     }
 
-                    wgpu::CurrentSurfaceTexture::Outdated
-                    | wgpu::CurrentSurfaceTexture::Lost
-                    | wgpu::CurrentSurfaceTexture::Timeout
+                    wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
+                        should_rebuild_surface = true;
+                        None
+                    }
+
+                    wgpu::CurrentSurfaceTexture::Timeout
                     | wgpu::CurrentSurfaceTexture::Occluded
                     | wgpu::CurrentSurfaceTexture::Validation => None,
                 };
@@ -323,7 +329,7 @@ impl GameRuntimeCore {
             GameWindowSurface::None => None,
         };
 
-        if let Some((target, window_surface_texture)) = window_target_and_texture {
+        if let Some((target, window_surface_texture)) = window_target_and_texture.take() {
             buffer_acquire_end = Instant::now();
 
             let mut render_pass = RenderPass::new(&mut encoder, &target);
@@ -356,6 +362,14 @@ impl GameRuntimeCore {
             }
 
             game_io.window_mut().return_render_target(target);
+        }
+
+        // ensure the surface texture is dropped before rebuilding surface
+        std::mem::drop(window_target_and_texture);
+
+        // only rebuild surface after window_surface_texture is dropped
+        if should_rebuild_surface {
+            game_io.window_mut().rebuild_surface();
         }
 
         let end_instant = Instant::now();
