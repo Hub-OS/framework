@@ -5,6 +5,7 @@ use logging::log;
 use std::borrow::Cow;
 use std::future::Future;
 use std::path::Path;
+use std::sync::Arc;
 
 pub trait HasGraphicsContext {
     fn graphics(&self) -> &GraphicsContext;
@@ -93,6 +94,9 @@ impl GraphicsContext {
 
             i += 1;
         };
+
+        // log errors instead of panicking
+        device.on_uncaptured_error(Arc::new(|error| log::error!("{error:?}")));
 
         log::trace!("WGPU Initialized");
 
