@@ -306,8 +306,8 @@ impl GameRuntimeCore {
                     }
 
                     wgpu::CurrentSurfaceTexture::Outdated => {
-                        log::trace!("Rebuilding outdated surface");
-                        window.rebuild_surface();
+                        log::trace!("Skipping render due to outdated surface");
+                        // window.rebuild_surface();
 
                         None
                     }
