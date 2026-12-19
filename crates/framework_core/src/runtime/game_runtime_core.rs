@@ -1,6 +1,7 @@
 use crate::common::*;
 use crate::graphics::*;
 use crate::runtime::*;
+use logging::log;
 use math::{Instant, Vec2};
 use std::any::TypeId;
 
@@ -294,19 +295,27 @@ impl GameRuntimeCore {
         let mut buffer_acquire_end = buffer_acquire_start;
         let window = game_io.window_mut();
 
-        let mut should_rebuild_surface = false;
         let mut window_target_and_texture = match window.acquire_render_target() {
             GameWindowSurface::SurfaceTexture(current_surface) => {
                 let surface_texture = match current_surface {
                     wgpu::CurrentSurfaceTexture::Success(surface_texture) => Some(surface_texture),
 
                     wgpu::CurrentSurfaceTexture::Suboptimal(surface_texture) => {
-                        should_rebuild_surface = true;
+                        log::trace!("Suboptimal render");
                         Some(surface_texture)
                     }
 
-                    wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
-                        should_rebuild_surface = true;
+                    wgpu::CurrentSurfaceTexture::Outdated => {
+                        log::trace!("Rebuilding outdated surface");
+                        window.rebuild_surface();
+
+                        None
+                    }
+
+                    wgpu::CurrentSurfaceTexture::Lost => {
+                        log::trace!("Rebuilding lost surface");
+                        window.rebuild_surface();
+
                         None
                     }
 
@@ -362,14 +371,6 @@ impl GameRuntimeCore {
             }
 
             game_io.window_mut().return_render_target(target);
-        }
-
-        // ensure the surface texture is dropped before rebuilding surface
-        std::mem::drop(window_target_and_texture);
-
-        // only rebuild surface after window_surface_texture is dropped
-        if should_rebuild_surface {
-            game_io.window_mut().rebuild_surface();
         }
 
         let end_instant = Instant::now();
