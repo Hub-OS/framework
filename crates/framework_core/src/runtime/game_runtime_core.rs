@@ -358,7 +358,7 @@ impl GameRuntimeCore {
             queue.submit([encoder.finish()]);
 
             if let Some(surface_texture) = window_surface_texture {
-                surface_texture.present();
+                queue.present(surface_texture);
             }
 
             game_io.window_mut().return_render_target(target);

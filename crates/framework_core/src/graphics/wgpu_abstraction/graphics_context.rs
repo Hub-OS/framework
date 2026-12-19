@@ -40,8 +40,7 @@ impl GraphicsContext {
                 power_preference: wgpu::PowerPreference::HighPerformance,
                 compatible_surface: surface,
                 force_fallback_adapter: false,
-                // wgpu 30+
-                // apply_limit_buckets: false,
+                apply_limit_buckets: false,
             })
             .await;
 
@@ -83,6 +82,7 @@ impl GraphicsContext {
                         memory_hints: wgpu::MemoryHints::default(),
                         trace: wgpu::Trace::Off,
                         experimental_features: wgpu::ExperimentalFeatures::disabled(),
+                        default_queue: Default::default(),
                     })
                     .await;
 
