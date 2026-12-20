@@ -44,6 +44,8 @@ impl HasGraphicsContext for HeadlessGameWindow {
 impl GameWindowLifecycle for HeadlessGameWindow {
     fn rebuild_surface(&mut self) {}
 
+    fn reconfigure_surface(&mut self) {}
+
     fn acquire_render_target(&mut self) -> GameWindowSurface {
         if let Some(render_target) = self.render_target.take() {
             GameWindowSurface::RenderTarget(render_target)

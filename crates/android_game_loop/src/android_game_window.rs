@@ -8,7 +8,7 @@ use math::{IVec2, Rect, UVec2};
 pub(crate) struct AndroidGameWindow {
     pub(crate) app: AndroidPlatformApp,
     graphics: GraphicsContext,
-    surface: wgpu::Surface<'static>,
+    surface: Option<wgpu::Surface<'static>>,
     surface_config: wgpu::SurfaceConfiguration,
     position: IVec2,
     size: UVec2,
@@ -55,7 +55,7 @@ impl AndroidGameWindow {
         Ok(Self {
             app,
             graphics,
-            surface,
+            surface: Some(surface),
             surface_config,
             position: Default::default(),
             size: window_config.size,
@@ -76,6 +76,8 @@ impl HasGraphicsContext for AndroidGameWindow {
 
 impl GameWindowLifecycle for AndroidGameWindow {
     fn rebuild_surface(&mut self) {
+        std::mem::drop(self.surface.take());
+
         let Some(window) = self.app.native_window() else {
             return;
         };
@@ -88,12 +90,30 @@ impl GameWindowLifecycle for AndroidGameWindow {
 
         if let Ok(surface) = instance.create_surface(window_handle) {
             surface.configure(device, &self.surface_config);
-            self.surface = surface;
+            self.surface = Some(surface);
+        }
+    }
+
+    fn reconfigure_surface(&mut self) {
+        let Some(window) = self.app.native_window() else {
+            return;
+        };
+
+        self.surface_config.width = window.width() as _;
+        self.surface_config.height = window.height() as _;
+
+        if let Some(surface) = &self.surface {
+            let device = self.graphics().device();
+            surface.configure(device, &self.surface_config);
         }
     }
 
     fn acquire_render_target(&mut self) -> GameWindowSurface {
-        GameWindowSurface::SurfaceTexture(self.surface.get_current_texture())
+        if let Some(surface) = &self.surface {
+            GameWindowSurface::SurfaceTexture(surface.get_current_texture())
+        } else {
+            GameWindowSurface::None
+        }
     }
 
     fn return_render_target(&mut self, _render_target: RenderTarget) {}
@@ -112,8 +132,10 @@ impl GameWindowLifecycle for AndroidGameWindow {
         self.surface_config.width = size.x.max(1);
         self.surface_config.height = size.y.max(1);
 
-        let device = self.graphics().device();
-        self.surface.configure(device, &self.surface_config);
+        if let Some(surface) = &self.surface {
+            let device = self.graphics().device();
+            surface.configure(device, &self.surface_config);
+        }
     }
 
     fn set_accepting_text_input(&mut self, accept: bool) {
@@ -213,8 +235,10 @@ impl GameWindow for AndroidGameWindow {
             wgpu::PresentMode::AutoNoVsync
         };
 
-        let device = self.graphics.device();
-        self.surface.configure(device, &self.surface_config);
+        if let Some(surface) = &self.surface {
+            let device = self.graphics().device();
+            surface.configure(device, &self.surface_config);
+        }
     }
 
     fn ime_height(&self) -> i32 {

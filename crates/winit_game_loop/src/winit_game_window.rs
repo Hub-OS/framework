@@ -12,7 +12,7 @@ const DEFAULT_IME_CURSOR_AREA: Rect = Rect::new(-1.0, 1.0, 0.0, 0.0);
 pub struct WinitGameWindow {
     window: Arc<winit::window::Window>,
     graphics: GraphicsContext,
-    surface: wgpu::Surface<'static>,
+    surface: Option<wgpu::Surface<'static>>,
     surface_config: wgpu::SurfaceConfiguration,
     position: IVec2,
     size: UVec2,
@@ -62,7 +62,7 @@ impl WinitGameWindow {
         Ok(Self {
             window,
             graphics,
-            surface,
+            surface: Some(surface),
             surface_config,
             position: IVec2::new(position.x, position.y),
             size: window_config.size,
@@ -84,18 +84,35 @@ impl HasGraphicsContext for WinitGameWindow {
 
 impl GameWindowLifecycle for WinitGameWindow {
     fn rebuild_surface(&mut self) {
+        std::mem::drop(self.surface.take());
+
         let graphics = self.graphics();
         let instance = graphics.wgpu_instance();
         let device = graphics.device();
 
         if let Ok(surface) = instance.create_surface(self.window.clone()) {
             surface.configure(device, &self.surface_config);
-            self.surface = surface;
+            self.surface = Some(surface);
+        }
+    }
+
+    fn reconfigure_surface(&mut self) {
+        let size = self.window.inner_size();
+        self.surface_config.width = size.width.max(1) as _;
+        self.surface_config.height = size.height.max(1) as _;
+
+        if let Some(surface) = &self.surface {
+            let device = self.graphics().device();
+            surface.configure(device, &self.surface_config);
         }
     }
 
     fn acquire_render_target(&mut self) -> GameWindowSurface {
-        GameWindowSurface::SurfaceTexture(self.surface.get_current_texture())
+        if let Some(surface) = &self.surface {
+            GameWindowSurface::SurfaceTexture(surface.get_current_texture())
+        } else {
+            GameWindowSurface::None
+        }
     }
 
     fn return_render_target(&mut self, _render_target: RenderTarget) {}
@@ -123,8 +140,10 @@ impl GameWindowLifecycle for WinitGameWindow {
         self.surface_config.width = size.x.max(1);
         self.surface_config.height = size.y.max(1);
 
-        let device = self.graphics().device();
-        self.surface.configure(device, &self.surface_config);
+        if let Some(surface) = &self.surface {
+            let device = self.graphics().device();
+            surface.configure(device, &self.surface_config)
+        }
 
         self.set_ime_cursor_area(self.ime_cursor_area);
     }
@@ -272,8 +291,10 @@ impl GameWindow for WinitGameWindow {
             wgpu::PresentMode::AutoNoVsync
         };
 
-        let device = self.graphics.device();
-        self.surface.configure(device, &self.surface_config);
+        if let Some(surface) = &self.surface {
+            let device = self.graphics().device();
+            surface.configure(device, &self.surface_config);
+        }
     }
 
     fn ime_height(&self) -> i32 {

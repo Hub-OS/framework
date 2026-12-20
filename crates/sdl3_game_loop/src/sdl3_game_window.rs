@@ -9,7 +9,7 @@ const DEFAULT_IME_CURSOR_AREA: Rect = Rect::new(-1.0, 1.0, 0.0, 0.0);
 pub struct Sdl3GameWindow {
     window: sdl3::video::Window,
     graphics: GraphicsContext,
-    surface: wgpu::Surface<'static>,
+    surface: Option<wgpu::Surface<'static>>,
     surface_config: wgpu::SurfaceConfiguration,
     position: IVec2,
     size: UVec2,
@@ -57,7 +57,7 @@ impl Sdl3GameWindow {
         Ok(Self {
             window,
             graphics,
-            surface,
+            surface: Some(surface),
             surface_config,
             position,
             size,
@@ -82,20 +82,35 @@ impl HasGraphicsContext for Sdl3GameWindow {
 
 impl GameWindowLifecycle for Sdl3GameWindow {
     fn rebuild_surface(&mut self) {
+        std::mem::drop(self.surface.take());
+
         let graphics = self.graphics();
         let instance = graphics.wgpu_instance();
         let device = graphics.device();
 
-        let Ok(surface) = instance.create_surface(SyncWindow(self.window.clone())) else {
-            return;
-        };
+        if let Ok(surface) = instance.create_surface(SyncWindow(self.window.clone())) {
+            surface.configure(device, &self.surface_config);
+            self.surface = Some(surface);
+        }
+    }
 
-        surface.configure(device, &self.surface_config);
-        self.surface = surface;
+    fn reconfigure_surface(&mut self) {
+        let (width, height) = self.window.size_in_pixels();
+        self.surface_config.width = width;
+        self.surface_config.height = height;
+
+        if let Some(surface) = &self.surface {
+            let device = self.graphics().device();
+            surface.configure(device, &self.surface_config);
+        }
     }
 
     fn acquire_render_target(&mut self) -> GameWindowSurface {
-        GameWindowSurface::SurfaceTexture(self.surface.get_current_texture())
+        if let Some(surface) = &self.surface {
+            GameWindowSurface::SurfaceTexture(surface.get_current_texture())
+        } else {
+            GameWindowSurface::None
+        }
     }
 
     fn return_render_target(&mut self, _target: RenderTarget) {}
@@ -114,8 +129,10 @@ impl GameWindowLifecycle for Sdl3GameWindow {
         self.surface_config.width = size.x.max(1);
         self.surface_config.height = size.y.max(1);
 
-        let device = self.graphics().device();
-        self.surface.configure(device, &self.surface_config);
+        if let Some(surface) = &self.surface {
+            let device = self.graphics().device();
+            surface.configure(device, &self.surface_config);
+        }
 
         self.set_ime_cursor_area(self.ime_cursor_area);
     }
@@ -244,8 +261,10 @@ impl GameWindow for Sdl3GameWindow {
             wgpu::PresentMode::AutoNoVsync
         };
 
-        let device = self.graphics.device();
-        self.surface.configure(device, &self.surface_config);
+        if let Some(surface) = &self.surface {
+            let device = self.graphics().device();
+            surface.configure(device, &self.surface_config);
+        }
     }
 }
 

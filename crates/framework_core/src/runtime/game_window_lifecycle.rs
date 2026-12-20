@@ -5,6 +5,8 @@ use math::*;
 pub trait GameWindowLifecycle: GameWindow + HasGraphicsContext {
     fn rebuild_surface(&mut self);
 
+    fn reconfigure_surface(&mut self);
+
     fn acquire_render_target(&mut self) -> GameWindowSurface;
 
     fn return_render_target(&mut self, render_target: RenderTarget);
