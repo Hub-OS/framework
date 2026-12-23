@@ -43,7 +43,9 @@ impl DesktopClipboard {
             if let Some(display_handle) = display_handle
                 && let RawDisplayHandle::Wayland(wayland_handle) = display_handle.as_raw()
             {
-                let (clipboard, _) = unsafe {
+                // primary clipboard = selection + middle mouse
+                // secondary clipboard = what a user thinks is the primary clipboard
+                let (_, clipboard) = unsafe {
                     copypasta::wayland_clipboard::create_clipboards_from_external(
                         wayland_handle.display.as_ptr(),
                     )
